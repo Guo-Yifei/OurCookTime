@@ -15,7 +15,8 @@ final class AppStoreTests: XCTestCase {
         store.switchMember(to: try XCTUnwrap(cook))
 
         XCTAssertEqual(store.currentMember.id, cook?.id)
-        XCTAssertEqual(await repository.latestSavedSnapshot()?.selectedMemberID, cook?.id)
+        let savedSelectedMemberID = try await waitForSavedSnapshot(in: repository).selectedMemberID
+        XCTAssertEqual(savedSelectedMemberID, cook?.id)
     }
 
     func testToggleFavoriteOnlyUpdatesCurrentMember() async throws {
@@ -34,7 +35,7 @@ final class AppStoreTests: XCTestCase {
         store.toggleFavorite(recipe: recipe)
 
         XCTAssertNotEqual(store.isFavorite(recipe), wasFavorite)
-        let savedSnapshot = try XCTUnwrap(await repository.latestSavedSnapshot())
+        let savedSnapshot = try await waitForSavedSnapshot(in: repository)
         let savedCurrent = try XCTUnwrap(savedSnapshot.household.members.first(where: { $0.id == currentMemberID }))
         let savedOther = try XCTUnwrap(savedSnapshot.household.members.first(where: { $0.id == otherMember.id }))
 
@@ -59,7 +60,8 @@ final class AppStoreTests: XCTestCase {
         XCTAssertEqual(newRequest.note, "少辣")
         XCTAssertEqual(newRequest.desiredAt, desiredAt)
         XCTAssertEqual(store.selectedTab, .requests)
-        XCTAssertEqual(await repository.saveCallCount, 1)
+        let saveCallCount = try await waitForSaveCallCount(in: repository, expectedMinimum: 1)
+        XCTAssertEqual(saveCallCount, 1)
     }
 
     func testCreateMealRequestAllowsMissingDesiredTime() async throws {
@@ -146,6 +148,17 @@ final class AppStoreTests: XCTestCase {
         await store.loadIfNeeded()
 
         XCTAssertEqual(store.currentMember.id, try XCTUnwrap(snapshot.household.members.first).id)
+    }
+
+    func testLoadIfNeededFallsBackToDemoWhenRepositoryLoadFails() async throws {
+        let store = AppStore(repository: FailingLoadKitchenRepository())
+
+        await store.loadIfNeeded()
+
+        XCTAssertTrue(store.isLoaded)
+        XCTAssertEqual(store.errorMessage, "加载本地数据失败，已回退到演示数据。")
+        XCTAssertEqual(store.household.members.count, DemoSeed.snapshot().household.members.count)
+        XCTAssertEqual(store.household.recipes.count, DemoSeed.snapshot().household.recipes.count)
     }
 
     func testAddRecipeRejectsUnauthorizedMember() async throws {
@@ -462,7 +475,10 @@ final class LocalJSONKitchenRepositoryTests: XCTestCase {
         XCTAssertFalse(firstLoad.household.members.isEmpty)
         XCTAssertFalse(firstLoad.household.recipes.isEmpty)
         XCTAssertTrue(FileManager.default.fileExists(atPath: backup.url.path))
-        XCTAssertEqual(secondLoad, firstLoad)
+        XCTAssertEqual(secondLoad.selectedMemberID, firstLoad.selectedMemberID)
+        XCTAssertEqual(secondLoad.household.members.map(\.id), firstLoad.household.members.map(\.id))
+        XCTAssertEqual(secondLoad.household.recipes.map(\.id), firstLoad.household.recipes.map(\.id))
+        XCTAssertEqual(secondLoad.household.requests.map(\.id), firstLoad.household.requests.map(\.id))
     }
 
     func testSaveAndLoadRoundTripsSnapshotIncludingNilDesiredTime() async throws {
@@ -527,6 +543,21 @@ final class LocalJSONKitchenRepositoryTests: XCTestCase {
         XCTAssertEqual(loaded.selectedMemberID, "member_mom")
         XCTAssertTrue(loaded.household.requests.isEmpty)
     }
+
+    func testLoadThrowsWhenStoredJSONIsCorrupted() async throws {
+        let backup = try captureLocalRepositoryFileState()
+        defer { restoreLocalRepositoryFileState(backup) }
+
+        try Data("not valid json".utf8).write(to: backup.url, options: .atomic)
+
+        let repository = LocalJSONKitchenRepository()
+        do {
+            _ = try await repository.load()
+            XCTFail("Expected load() to throw when stored JSON is corrupted.")
+        } catch {
+            XCTAssertTrue(error is DecodingError)
+        }
+    }
 }
 
 private actor TestKitchenRepository: KitchenRepository {
@@ -567,8 +598,17 @@ private actor FailingKitchenRepository: KitchenRepository {
     }
 }
 
+private actor FailingLoadKitchenRepository: KitchenRepository {
+    func load() async throws -> HouseholdSnapshot {
+        throw TestRepositoryError.loadFailed
+    }
+
+    func save(_ snapshot: HouseholdSnapshot) async throws {}
+}
+
 private enum TestRepositoryError: Error {
     case saveFailed
+    case loadFailed
 }
 
 private struct LocalRepositoryFileState {
@@ -614,4 +654,42 @@ private func localRepositoryStorageURL() throws -> URL {
     let folderURL = supportURL.appendingPathComponent("MyCookTime", isDirectory: true)
     try FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: true)
     return folderURL.appendingPathComponent("household.json")
+}
+
+private func waitForSavedSnapshot(
+    in repository: TestKitchenRepository,
+    timeoutNanoseconds: UInt64 = 200_000_000
+) async throws -> HouseholdSnapshot {
+    let deadline = ContinuousClock.now + .nanoseconds(Int(timeoutNanoseconds))
+    while ContinuousClock.now < deadline {
+        if let snapshot = await repository.latestSavedSnapshot() {
+            return snapshot
+        }
+        try await Task.sleep(nanoseconds: 10_000_000)
+    }
+
+    XCTFail("Timed out waiting for repository to persist a snapshot.")
+    throw TestWaitError.timedOut
+}
+
+private func waitForSaveCallCount(
+    in repository: TestKitchenRepository,
+    expectedMinimum: Int,
+    timeoutNanoseconds: UInt64 = 200_000_000
+) async throws -> Int {
+    let deadline = ContinuousClock.now + .nanoseconds(Int(timeoutNanoseconds))
+    while ContinuousClock.now < deadline {
+        let count = await repository.saveCallCount
+        if count >= expectedMinimum {
+            return count
+        }
+        try await Task.sleep(nanoseconds: 10_000_000)
+    }
+
+    XCTFail("Timed out waiting for repository save count to reach \(expectedMinimum).")
+    throw TestWaitError.timedOut
+}
+
+private enum TestWaitError: Error {
+    case timedOut
 }

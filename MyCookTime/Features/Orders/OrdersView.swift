@@ -88,42 +88,12 @@ struct OrdersView: View {
                 }
             } else {
                 ForEach(store.myRequests, id: \.id) { request in
-                    KitchenCard {
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack(alignment: .top) {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(store.recipe(for: request.recipeID)?.title ?? "未知菜品")
-                                        .font(.system(.headline, design: .rounded).weight(.bold))
-                                    Text(request.createdAt.formatted(date: .abbreviated, time: .shortened))
-                                        .font(.system(.caption, design: .rounded))
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                StatusBadge(status: request.status)
-                            }
-
-                            if let desiredAt = request.desiredAt {
-                                Text("想吃时间：\(desiredAt.formatted(date: .omitted, time: .shortened))")
-                                    .font(.system(.subheadline, design: .rounded))
-                            } else {
-                                Text(unspecifiedDesiredTimeText)
-                                    .font(.system(.subheadline, design: .rounded))
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            if !request.note.isEmpty {
-                                Text("备注：\(request.note)")
-                                    .font(.system(.subheadline, design: .rounded))
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            if let cookID = request.assignedCookID {
-                                Text("当前处理人：\(store.memberName(for: cookID))")
-                                    .font(.system(.caption, design: .rounded))
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
+                    MyOrderCard(
+                        request: request,
+                        recipeTitle: store.recipe(for: request.recipeID)?.title ?? "未知菜品",
+                        cookName: request.assignedCookID.map(store.memberName(for:)),
+                        unspecifiedDesiredTimeText: unspecifiedDesiredTimeText
+                    )
                 }
             }
         }
@@ -150,43 +120,14 @@ struct OrdersView: View {
                 }
             } else {
                 ForEach(boardRequests, id: \.id) { request in
-                    KitchenCard {
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack(alignment: .top) {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(store.recipe(for: request.recipeID)?.title ?? "未知菜品")
-                                        .font(.system(.headline, design: .rounded).weight(.bold))
-                                    Text("点菜人：\(store.memberName(for: request.requestedByID))")
-                                        .font(.system(.subheadline, design: .rounded))
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                StatusBadge(status: request.status)
-                            }
-
-                            if let desiredAt = request.desiredAt {
-                                Text("希望在 \(desiredAt.formatted(date: .abbreviated, time: .shortened)) 吃")
-                                    .font(.system(.subheadline, design: .rounded))
-                            } else {
-                                Text(unspecifiedDesiredTimeText)
-                                    .font(.system(.subheadline, design: .rounded))
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            if !request.note.isEmpty {
-                                Text("备注：\(request.note)")
-                                    .font(.system(.subheadline, design: .rounded))
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            if let cookID = request.assignedCookID {
-                                Text("接单人：\(store.memberName(for: cookID))")
-                                    .font(.system(.caption, design: .rounded))
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            actionRow(for: request)
-                        }
+                    KitchenBoardOrderCard(
+                        request: request,
+                        recipeTitle: store.recipe(for: request.recipeID)?.title ?? "未知菜品",
+                        requesterName: store.memberName(for: request.requestedByID),
+                        cookName: request.assignedCookID.map(store.memberName(for:)),
+                        unspecifiedDesiredTimeText: unspecifiedDesiredTimeText
+                    ) {
+                        actionRow(for: request)
                     }
                 }
             }
@@ -315,5 +256,101 @@ struct OrdersView: View {
                 .foregroundStyle(foreground)
         }
         .buttonStyle(.plain)
+    }
+}
+
+private struct MyOrderCard: View {
+    let request: MealRequest
+    let recipeTitle: String
+    let cookName: String?
+    let unspecifiedDesiredTimeText: String
+
+    var body: some View {
+        KitchenCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(recipeTitle)
+                            .font(.system(.headline, design: .rounded).weight(.bold))
+                        Text(request.createdAt.formatted(date: .abbreviated, time: .shortened))
+                            .font(.system(.caption, design: .rounded))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    StatusBadge(status: request.status)
+                }
+
+                if let desiredAt = request.desiredAt {
+                    Text("想吃时间：\(desiredAt.formatted(date: .omitted, time: .shortened))")
+                        .font(.system(.subheadline, design: .rounded))
+                } else {
+                    Text(unspecifiedDesiredTimeText)
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundStyle(.secondary)
+                }
+
+                if !request.note.isEmpty {
+                    Text("备注：\(request.note)")
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundStyle(.secondary)
+                }
+
+                if let cookName {
+                    Text("当前处理人：\(cookName)")
+                        .font(.system(.caption, design: .rounded))
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
+
+private struct KitchenBoardOrderCard<ActionContent: View>: View {
+    let request: MealRequest
+    let recipeTitle: String
+    let requesterName: String
+    let cookName: String?
+    let unspecifiedDesiredTimeText: String
+    @ViewBuilder let actionContent: () -> ActionContent
+
+    var body: some View {
+        KitchenCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(recipeTitle)
+                            .font(.system(.headline, design: .rounded).weight(.bold))
+                        Text("点菜人：\(requesterName)")
+                            .font(.system(.subheadline, design: .rounded))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    StatusBadge(status: request.status)
+                }
+
+                if let desiredAt = request.desiredAt {
+                    Text("希望在 \(desiredAt.formatted(date: .abbreviated, time: .shortened)) 吃")
+                        .font(.system(.subheadline, design: .rounded))
+                } else {
+                    Text(unspecifiedDesiredTimeText)
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundStyle(.secondary)
+                }
+
+                if !request.note.isEmpty {
+                    Text("备注：\(request.note)")
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundStyle(.secondary)
+                }
+
+                if let cookName {
+                    Text("接单人：\(cookName)")
+                        .font(.system(.caption, design: .rounded))
+                        .foregroundStyle(.secondary)
+                }
+
+                actionContent()
+            }
+        }
     }
 }

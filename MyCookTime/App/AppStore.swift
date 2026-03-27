@@ -43,52 +43,39 @@ final class AppStore: ObservableObject {
     }
 
     var recipes: [Recipe] {
-        household.recipes.sorted { lhs, rhs in
-            if lhs.isEveryday != rhs.isEveryday {
-                return lhs.isEveryday && !rhs.isEveryday
-            }
-            return lhs.title.localizedCompare(rhs.title) == .orderedAscending
-        }
+        sortedRecipes(from: household.recipes)
     }
 
     var myRequests: [MealRequest] {
-        household.requests
-            .filter { $0.requestedByID == currentMember.id }
-            .sorted { $0.createdAt > $1.createdAt }
+        sortedMyRequests(from: household.requests, currentMemberID: currentMember.id)
     }
 
     var kitchenBoardRequests: [MealRequest] {
-        household.requests
-            .sorted { lhs, rhs in
-                if lhs.status.isActive != rhs.status.isActive {
-                    return lhs.status.isActive && !rhs.status.isActive
-                }
-                return (lhs.desiredAt ?? .distantFuture) < (rhs.desiredAt ?? .distantFuture)
-            }
+        sortedKitchenBoardRequests(from: household.requests)
     }
 
     var favoriteRecipes: [Recipe] {
-        let favorites = Set(currentMember.favoriteRecipeIDs)
-        return recipes.filter { favorites.contains($0.id) }
+        favoriteRecipes(for: currentMember, in: recipes)
     }
 
     var recommendedRecipes: [Recipe] {
-        let requestCounts = Dictionary(grouping: household.requests, by: \.recipeID).mapValues(\.count)
+        let requestCounts = requestCountsByRecipe(from: household.requests)
         return recipes.sorted { lhs, rhs in
-            score(for: lhs, counts: requestCounts) > score(for: rhs, counts: requestCounts)
+            recommendationScore(for: lhs, requestCounts: requestCounts) >
+            recommendationScore(for: rhs, requestCounts: requestCounts)
         }
     }
 
     var activeRequestCount: Int {
-        household.requests.filter(\.status.isActive).count
+        requestStatusMetrics(from: household.requests).active
     }
 
     var completedRequestCount: Int {
-        household.requests.filter { $0.status == .completed }.count
+        requestStatusMetrics(from: household.requests).completed
     }
 
     var topRecipeTitle: String {
-        let counts = Dictionary(grouping: household.requests, by: \.recipeID).mapValues(\.count)
+        let counts = requestCountsByRecipe(from: household.requests)
         let top = household.recipes.max { counts[$0.id, default: 0] < counts[$1.id, default: 0] }
         return top?.title ?? "暂无"
     }
@@ -259,7 +246,7 @@ final class AppStore: ObservableObject {
             return "当前身份以查看个人点菜状态为主。切换到做饭成员后，才能处理厨房工作台里的请求。"
         }
 
-        let activeCount = kitchenBoardRequests.filter(\.status.isActive).count
+        let activeCount = activeRequestCount
         if activeCount == 0 {
             return "现在没有待处理请求，可以先去菜单里补充菜谱，或者等家人来点菜。"
         }
@@ -268,7 +255,10 @@ final class AppStore: ObservableObject {
     }
 
     private func persist() {
-        let snapshot = snapshot
+        persist(snapshot)
+    }
+
+    private func persist(_ snapshot: HouseholdSnapshot) {
         Task {
             do {
                 try await repository.save(snapshot)
@@ -289,34 +279,73 @@ final class AppStore: ObservableObject {
         let validRecipeIDs = Set(normalizedSnapshot.household.recipes.map(\.id))
         let validMemberIDs = Set(normalizedSnapshot.household.members.map(\.id))
 
-        normalizedSnapshot.household.members = normalizedSnapshot.household.members.map { member in
-            var member = member
-            member.favoriteRecipeIDs = member.favoriteRecipeIDs.filter { validRecipeIDs.contains($0) }
-            return member
-        }
-        normalizedSnapshot.household.requests = normalizedSnapshot.household.requests.compactMap { request in
-            guard validRecipeIDs.contains(request.recipeID), validMemberIDs.contains(request.requestedByID) else {
-                return nil
-            }
-
-            var request = request
-            if let assignedCookID = request.assignedCookID, !validMemberIDs.contains(assignedCookID) {
-                request.assignedCookID = nil
-            }
-            return request
-        }
-
-        if !normalizedSnapshot.household.members.contains(where: { $0.id == normalizedSnapshot.selectedMemberID }) {
-            normalizedSnapshot.selectedMemberID = normalizedSnapshot.household.members.first?.id
-        }
-        if normalizedSnapshot.selectedMemberID == nil {
-            normalizedSnapshot.selectedMemberID = normalizedSnapshot.household.members.first?.id
-        }
+        normalizedSnapshot.household.members = normalizedMembers(
+            normalizedSnapshot.household.members,
+            validRecipeIDs: validRecipeIDs
+        )
+        normalizedSnapshot.household.requests = normalizedRequests(
+            normalizedSnapshot.household.requests,
+            validRecipeIDs: validRecipeIDs,
+            validMemberIDs: validMemberIDs
+        )
+        normalizedSnapshot.selectedMemberID = normalizedSelectedMemberID(
+            selectedMemberID: normalizedSnapshot.selectedMemberID,
+            members: normalizedSnapshot.household.members
+        )
         return normalizedSnapshot
     }
 
-    private func score(for recipe: Recipe, counts: [String: Int]) -> Int {
-        var total = counts[recipe.id, default: 0] * 10
+    private func sortedRecipes(from recipes: [Recipe]) -> [Recipe] {
+        recipes.sorted { lhs, rhs in
+            if lhs.isEveryday != rhs.isEveryday {
+                return lhs.isEveryday && !rhs.isEveryday
+            }
+            return lhs.title.localizedCompare(rhs.title) == .orderedAscending
+        }
+    }
+
+    private func sortedMyRequests(from requests: [MealRequest], currentMemberID: String) -> [MealRequest] {
+        requests
+            .filter { $0.requestedByID == currentMemberID }
+            .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    private func sortedKitchenBoardRequests(from requests: [MealRequest]) -> [MealRequest] {
+        requests.sorted { lhs, rhs in
+            if lhs.status.isActive != rhs.status.isActive {
+                return lhs.status.isActive && !rhs.status.isActive
+            }
+            return (lhs.desiredAt ?? .distantFuture) < (rhs.desiredAt ?? .distantFuture)
+        }
+    }
+
+    private func favoriteRecipes(for member: FamilyMember, in recipes: [Recipe]) -> [Recipe] {
+        let favorites = Set(member.favoriteRecipeIDs)
+        return recipes.filter { favorites.contains($0.id) }
+    }
+
+    private func requestCountsByRecipe(from requests: [MealRequest]) -> [String: Int] {
+        Dictionary(grouping: requests, by: \.recipeID).mapValues(\.count)
+    }
+
+    private func requestStatusMetrics(from requests: [MealRequest]) -> (active: Int, completed: Int) {
+        var active = 0
+        var completed = 0
+
+        for request in requests {
+            if request.status.isActive {
+                active += 1
+            }
+            if request.status == .completed {
+                completed += 1
+            }
+        }
+
+        return (active: active, completed: completed)
+    }
+
+    private func recommendationScore(for recipe: Recipe, requestCounts: [String: Int]) -> Int {
+        var total = requestCounts[recipe.id, default: 0] * 10
         if recipe.isEveryday {
             total += 4
         }
@@ -327,5 +356,41 @@ final class AppStore: ObservableObject {
             total += 2
         }
         return total
+    }
+
+    private func normalizedMembers(_ members: [FamilyMember], validRecipeIDs: Set<String>) -> [FamilyMember] {
+        members.map { member in
+            var member = member
+            member.favoriteRecipeIDs = member.favoriteRecipeIDs.filter { validRecipeIDs.contains($0) }
+            return member
+        }
+    }
+
+    private func normalizedRequests(
+        _ requests: [MealRequest],
+        validRecipeIDs: Set<String>,
+        validMemberIDs: Set<String>
+    ) -> [MealRequest] {
+        requests.compactMap { request in
+            guard validRecipeIDs.contains(request.recipeID), validMemberIDs.contains(request.requestedByID) else {
+                return nil
+            }
+
+            var request = request
+            if let assignedCookID = request.assignedCookID, !validMemberIDs.contains(assignedCookID) {
+                request.assignedCookID = nil
+            }
+            return request
+        }
+    }
+
+    private func normalizedSelectedMemberID(
+        selectedMemberID: String?,
+        members: [FamilyMember]
+    ) -> String? {
+        guard members.contains(where: { $0.id == selectedMemberID }) else {
+            return members.first?.id
+        }
+        return selectedMemberID ?? members.first?.id
     }
 }

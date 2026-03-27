@@ -226,8 +226,9 @@ com.yourname.MyCookTime
 
 - 功能闭环、状态机、权限和核心空态已收口到 V1 范围内。
 - `swiftc -typecheck`（iOS target）可稳定运行，用于快速拦截 Swift 编译级问题。
-- `xcodebuild build-for-testing` 已能走到 `CompileAssetCatalogVariant`，但当前机器只有 iOS 26.2 simulator runtime，缺少与 Xcode 26.4 SDK 匹配的 runtime，因此 `actool` 报 `No simulator runtime version from ["23C54"] available to use with iphonesimulator SDK version 23E237`。
-- 在 runtime 补齐前，按以下顺序验证：先跑 typecheck，再执行 QA 最小回归路径，最后记录环境阻塞与本轮验证结果。
+- 已通过 `xcodebuild -downloadPlatform iOS` 补齐 iOS 26.4 Simulator runtime。
+- 完整 `xcodebuild test` 已在 iOS 26.4 模拟器上跑通，`MyCookTimeTests` 共 21 条测试全部通过。
+- 如果换到新机器开发，先确认存在匹配的 iOS Simulator runtime；缺失时可先运行 `xcodebuild -downloadPlatform iOS` 再执行测试链。
 
 完整出门条件见：[docs/plans/v1_exit_checklist.md](docs/plans/v1_exit_checklist.md)。  
 回归执行细则见：[docs/testing/v1_regression_checklist.md](docs/testing/v1_regression_checklist.md)。

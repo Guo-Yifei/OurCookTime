@@ -33,6 +33,7 @@
 - **P1**：  
   - 派生列表正确性：`myRequests`、`kitchenBoardRequests`、`activeRequestCount`、`completedRequestCount`、`topRecipeTitle`。  
   - 本地数据修复：`selectedMemberID` 无效、成员/菜谱引用缺失时的降级。  
+  - 损坏数据分支：本地 `household.json` 损坏时，Repository 抛错与 AppStore 回退演示数据的路径。  
   - Repository 首次启动与已有数据路径。
 - **P2**：  
   - 边界与空数据：空成员/菜谱/请求不崩溃；无想吃时间的请求展示正确。  
@@ -54,7 +55,7 @@
 
 ## 提交前验证清单（开发自检 + QA 快速回归）
 - 跑通过 `swiftc -typecheck`（iOS target）。
-- 关键单测通过（P0 覆盖项）。
+- 关键单测通过（P0 覆盖项）；优先直接执行完整 `xcodebuild test`。
 - 手工走“最小回归路径”1-4 步；如改动持久化或数据层，再跑 7。
 - 若改动状态机/权限/派生逻辑，复验对应 UI 显隐与数字一致性。
 - 若改动页面结构，复验空态与主操作入口。
@@ -64,8 +65,9 @@
 - 根据改动范围补充专项验证（如：只改菜谱页，则重点回归搜索/筛选/详情/点菜）。
 - 记录缺陷与复现步骤，更新此清单或用例覆盖范围。
 
-## 环境阻塞时的替代验证（当前缺可用 Simulator runtime）
-- 当前阻塞（2026-03-27）：`xcodebuild build-for-testing` 已能走到 `CompileAssetCatalogVariant`，但本机仅安装了 iOS 26.2 simulator runtime（`23C54`），缺少与 Xcode 26.4 SDK（`23E237`）匹配的 runtime，因此 `actool` 报 `No simulator runtime version from ["23C54"] available to use with iphonesimulator SDK version 23E237`。
+## 环境阻塞时的替代验证（备用）
+- 当前状态（2026-03-27）：本机已补齐 iOS 26.4 Simulator runtime，并完成 `xcodebuild test` 全绿验证（21 tests passed）。
+- 若换到其他机器出现同类阻塞，可先执行 `xcodebuild -downloadPlatform iOS` 补齐匹配 runtime。
 - 代码层校验：先跑 `swiftc -typecheck`（iOS target），保证本轮改动无 Swift 编译级错误。
 - 测试替代：先完成 P0 自动化用例编写/维护，再执行“最小回归路径”1-8 手工验证并记录结果。
 - 环境恢复后补验：第一时间复跑 `xcodebuild ... build-for-testing` + XCTest，关闭 `Soft Done` 状态。

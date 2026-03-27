@@ -18,9 +18,15 @@
   `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -typecheck -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.4.sdk -target arm64-apple-ios17.0-simulator -module-name MyCookTime MyCookTime/MyCookTimeApp.swift MyCookTime/App/AppStore.swift MyCookTime/Domain/Models.swift MyCookTime/Data/KitchenRepository.swift MyCookTime/Data/LocalJSONKitchenRepository.swift MyCookTime/Features/Shared/RootView.swift MyCookTime/Features/Home/HomeView.swift MyCookTime/Features/Cookbook/CookbookView.swift MyCookTime/Features/Orders/OrdersView.swift MyCookTime/Features/Profile/ProfileView.swift`
 - 常规构建（runtime 正常时）：  
   `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project MyCookTime.xcodeproj -scheme MyCookTime -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/MyCookTimeDerivedData CODE_SIGNING_ALLOWED=NO build-for-testing`
-- 当前阻塞（2026-03-27）：`xcodebuild build-for-testing` 已能走到 `CompileAssetCatalogVariant`，但本机仅安装了 iOS 26.2 simulator runtime（`23C54`），缺少与 Xcode 26.4 SDK（`23E237`）匹配的 runtime，因此 `actool` 报 `No simulator runtime version from ["23C54"] available to use with iphonesimulator SDK version 23E237`。
+- 完整测试（推荐在已安装的 iOS 26.4 模拟器上执行）：  
+  `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project MyCookTime.xcodeproj -scheme MyCookTime -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4' -derivedDataPath /tmp/MyCookTimeDerivedData CODE_SIGNING_ALLOWED=NO test`
+- 当前状态（2026-03-27）：已通过 `xcodebuild -downloadPlatform iOS` 安装匹配的 iOS 26.4 Simulator runtime，并完成一次 `xcodebuild test` 全绿验证（21 tests passed）。
 - 单测优先级：先补 AppStore 单测（成员切换、收藏、建菜谱、建/改请求、非法流转、持久化失败、可选 desiredAt）。UI 测试待模拟器恢复。
 - 回归检查重点：状态机合法性、角色入口显隐、空态/错误提示、持久化后重启数据一致性。
+
+## 环境准备
+- 缺少匹配的 iOS Simulator runtime 时，先执行：`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -downloadPlatform iOS`
+- 下载后可用 `xcodebuild -project MyCookTime.xcodeproj -scheme MyCookTime -showdestinations` 确认可用模拟器列表。
 
 ## 环境阻塞时的执行规则
 - 先完成 `swiftc -typecheck` + P0 单测补齐，再跑 QA 最小回归路径；把验证结果和阻塞信息写入提交说明或 PR 描述。
@@ -32,5 +38,5 @@
 - 分支：`codex/<topic>`，如 `codex/v1-state-fixes`。
 - 提交信息：简短祈使句，可加模块前缀，如 `appstore: guard transitions for cook role`。
 - 提交前自检：跑上面的 typecheck；高风险改动走 QA P0 清单；自查状态/权限/空态展示。
-- 合并前必须确认：未新增未审计的状态路径；错误提示/空态仍在；若构建因环境阻塞（如缺 runtime），在描述中注明。
+- 合并前必须确认：未新增未审计的状态路径；错误提示/空态仍在；若构建因环境阻塞（如缺 runtime），在描述中注明；若环境已恢复，附上最新 `xcodebuild test` 结果。
 - 不回退他人改动；修改同一文件前先阅读最新状态，必要时在提交说明里标注协作点。

@@ -33,7 +33,7 @@
 
 ## Gate 4：文档与版本就绪
 - [ ] README、开发流程、QA 清单与当前实现一致。
-- [ ] 当前已知阻塞（如 simulator runtime）在文档中有明确说明与替代验证方案。
+- [ ] 若存在已知阻塞（如 simulator runtime），文档中有明确说明与替代验证方案；若阻塞已解除，文档需同步验证结论。
 - [ ] Git 工作区干净，可复现当前版本；提交信息可读，便于后续推 GitHub。
 - [ ] 本轮决议与未完成项已记录，下一轮行动明确。
 
@@ -48,3 +48,4 @@
 | 日期 | 结论 | 未通过项 | 阻塞原因 | Owner | 下一步 |
 | --- | --- | --- | --- | --- | --- |
 | 2026-03-27 | Soft Done（环境待解） | Gate 2: xcodebuild build-for-testing | 本机仅有 iOS 26.2 simulator runtime（`23C54`），缺少与 Xcode 26.4 SDK（`23E237`）匹配的 runtime，`actool` 在资源编译阶段失败 | Engineering | 补齐匹配 runtime 后复跑 build-for-testing 与 XCTest |
+| 2026-03-27 | Done | 无 | 已通过 `xcodebuild -downloadPlatform iOS` 补齐 iOS 26.4 runtime，并完成 `xcodebuild test`（21 tests passed） | Engineering + QA | 整理分支并准备推送 GitHub |
