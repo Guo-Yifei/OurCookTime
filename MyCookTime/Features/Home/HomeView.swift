@@ -2,15 +2,32 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject private var store: AppStore
+    
+    private var activeKitchenRequests: [MealRequest] {
+        store.kitchenBoardRequests.filter(\.status.isActive)
+    }
+    
+    private var primaryActionTitle: String {
+        if store.canCurrentMemberManageOrders {
+            return activeKitchenRequests.isEmpty ? "查看点菜工作台" : "去处理待办请求"
+        }
+        return store.recipes.isEmpty ? "去看家庭菜单" : "去挑今天想吃的菜"
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     welcomeCard
-                    activeRequestsSection
-                    recommendedSection
-                    everydaySection
+                    if store.canCurrentMemberManageOrders {
+                        activeRequestsSection
+                        recommendedSection
+                        everydaySection
+                    } else {
+                        recommendedSection
+                        everydaySection
+                        activeRequestsSection
+                    }
                 }
                 .padding(20)
             }
@@ -43,14 +60,31 @@ struct HomeView: View {
                 }
 
                 Button {
-                    store.selectedTab = .cookbook
+                    if store.canCurrentMemberManageOrders {
+                        store.selectedTab = .requests
+                    } else {
+                        store.selectedTab = .cookbook
+                    }
                 } label: {
-                    Label(store.recipes.isEmpty ? "去补家庭菜单" : "去看今天吃什么", systemImage: "arrow.right")
+                    Label(primaryActionTitle, systemImage: "arrow.right")
                         .font(.system(.subheadline, design: .rounded).weight(.semibold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 12)
                         .background(Capsule().fill(Color.kitchenAccent))
+                }
+                .buttonStyle(.plain)
+                
+                Button {
+                    if store.canCurrentMemberManageOrders {
+                        store.selectedTab = .cookbook
+                    } else {
+                        store.selectedTab = .requests
+                    }
+                } label: {
+                    Label(store.canCurrentMemberManageOrders ? "去家庭菜单补菜" : "查看我的点菜状态", systemImage: "chevron.right")
+                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                        .foregroundStyle(Color.kitchenAccent)
                 }
                 .buttonStyle(.plain)
             }
@@ -115,17 +149,17 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 14) {
             SectionHeader("今晚有人想吃", subtitle: "待处理或正在制作的点菜请求")
 
-            if store.kitchenBoardRequests.filter(\.status.isActive).isEmpty {
+            if activeKitchenRequests.isEmpty {
                 EmptyStateCard(
                     title: "今晚还没有新请求",
-                    message: "现在没有待处理点菜。先去菜单看看今天适合吃什么，或者等家人发起请求。",
+                    message: store.canCurrentMemberManageOrders ? "现在没有待处理点菜。你可以先去家庭菜单补充常做菜，或者稍后再看工作台。" : "现在没有待处理点菜。你可以先去家庭菜单看看今天想吃什么。",
                     actionTitle: "去家庭菜单",
                     systemImage: "list.clipboard"
                 ) {
                     store.selectedTab = .cookbook
                 }
             } else {
-                ForEach(store.kitchenBoardRequests.filter(\.status.isActive).prefix(3), id: \.id) { request in
+                ForEach(activeKitchenRequests.prefix(3), id: \.id) { request in
                     KitchenCard {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
@@ -140,7 +174,7 @@ struct HomeView: View {
                                     .font(.system(.subheadline, design: .rounded))
                                     .foregroundStyle(.secondary)
                             } else {
-                                Text("\(store.memberName(for: request.requestedByID)) 还没指定时间，等做饭成员统一安排。")
+                                Text("\(store.memberName(for: request.requestedByID)) 未指定想吃时间，由做饭成员统一安排。")
                                     .font(.system(.subheadline, design: .rounded))
                                     .foregroundStyle(.secondary)
                             }
@@ -156,7 +190,7 @@ struct HomeView: View {
                 Button {
                     store.selectedTab = .requests
                 } label: {
-                    Text(store.canCurrentMemberManageOrders ? "打开点菜工作台" : "查看点菜状态")
+                    Text(store.canCurrentMemberManageOrders ? "打开点菜工作台" : "当前身份仅可查看点菜状态")
                         .font(.system(.subheadline, design: .rounded).weight(.semibold))
                         .foregroundStyle(Color.kitchenAccent)
                 }

@@ -1,5 +1,7 @@
 # V1 回归与验证清单（QA 执行版）
 
+本清单用于“怎么测”；V1 是否可收口以 [docs/plans/v1_exit_checklist.md](../plans/v1_exit_checklist.md) 为最终判定。
+
 ## 最小回归路径（每次合并前必跑）
 1. 成员切换  
    - 在“家庭空间”切换做饭成员 ↔ 普通成员，检查首页/菜单/点菜/家庭页的入口和按钮权限随身份变化。
@@ -63,7 +65,8 @@
 - 记录缺陷与复现步骤，更新此清单或用例覆盖范围。
 
 ## 环境阻塞时的替代验证（当前缺可用 Simulator runtime）
-- 代码层校验：运行 `swiftc -typecheck`（iOS target）；构建模块产物 `swiftc -emit-module -enable-testing`，校验 AppStore 单测编译。
-- 单测替代：先跑 Swift 层单测（P0）在本地 typecheck/模拟构建，通过后再补手工最小路径。
-- 设备/无模拟器构建：使用 `xcodebuild -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build-for-testing` 确认编译链无业务错误（当前仅卡资产因缺 runtime）。
-- 手工验证顺序：优先覆盖状态/权限/持久化三类操作；订单状态按钮显隐；数据重启保留；空态与无权限态。
+- 当前阻塞（2026-03-27）：`xcodebuild build-for-testing` 已能走到 `CompileAssetCatalogVariant`，但本机仅安装了 iOS 26.2 simulator runtime（`23C54`），缺少与 Xcode 26.4 SDK（`23E237`）匹配的 runtime，因此 `actool` 报 `No simulator runtime version from ["23C54"] available to use with iphonesimulator SDK version 23E237`。
+- 代码层校验：先跑 `swiftc -typecheck`（iOS target），保证本轮改动无 Swift 编译级错误。
+- 测试替代：先完成 P0 自动化用例编写/维护，再执行“最小回归路径”1-8 手工验证并记录结果。
+- 环境恢复后补验：第一时间复跑 `xcodebuild ... build-for-testing` + XCTest，关闭 `Soft Done` 状态。
+- 结论同步：每轮回归结束后，把结论同步到 V1 退出清单执行记录。

@@ -10,6 +10,8 @@ private enum OrdersMode: String, CaseIterable, Identifiable {
 struct OrdersView: View {
     @EnvironmentObject private var store: AppStore
     @State private var mode: OrdersMode = .mine
+    
+    private let unspecifiedDesiredTimeText = "未指定想吃时间，由做饭成员统一安排。"
 
     private var preferredMode: OrdersMode {
         store.canCurrentMemberManageOrders ? .kitchen : .mine
@@ -66,6 +68,14 @@ struct OrdersView: View {
     private var myOrdersSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             SectionHeader("我的点菜", subtitle: "从发起请求到完成做饭的完整状态")
+            
+            if !store.canCurrentMemberManageOrders {
+                KitchenCard {
+                    Label("当前身份不能处理厨房工作台，仅可查看“我点的”状态。", systemImage: "person.crop.circle.badge.exclamationmark")
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundStyle(.secondary)
+                }
+            }
 
             if store.myRequests.isEmpty {
                 EmptyStateCard(
@@ -96,7 +106,7 @@ struct OrdersView: View {
                                 Text("想吃时间：\(desiredAt.formatted(date: .omitted, time: .shortened))")
                                     .font(.system(.subheadline, design: .rounded))
                             } else {
-                                Text("想吃时间：未指定，由做饭成员统一安排")
+                                Text(unspecifiedDesiredTimeText)
                                     .font(.system(.subheadline, design: .rounded))
                                     .foregroundStyle(.secondary)
                             }
@@ -158,7 +168,7 @@ struct OrdersView: View {
                                 Text("希望在 \(desiredAt.formatted(date: .abbreviated, time: .shortened)) 吃")
                                     .font(.system(.subheadline, design: .rounded))
                             } else {
-                                Text("这条请求没有指定时间，可以按厨房节奏安排。")
+                                Text(unspecifiedDesiredTimeText)
                                     .font(.system(.subheadline, design: .rounded))
                                     .foregroundStyle(.secondary)
                             }
@@ -186,6 +196,7 @@ struct OrdersView: View {
     @ViewBuilder
     private func actionRow(for request: MealRequest) -> some View {
         let transitions = store.availableTransitions(for: request)
+        let primaryTransition = primaryTransition(for: request.status, available: transitions)
 
         if transitions.isEmpty {
             switch request.status {
@@ -201,43 +212,93 @@ struct OrdersView: View {
                 EmptyView()
             }
         } else {
-            switch request.status {
-            case .pending:
-                HStack(spacing: 10) {
-                    actionButton("接单", fill: Color.kitchenAccent) {
-                        store.updateRequest(request, to: .accepted)
-                    }
-                    actionButton("稍后做", fill: Color.gray.opacity(0.15), foreground: .primary) {
-                        store.updateRequest(request, to: .snoozed)
-                    }
-                    actionButton("这次不做", fill: Color.red.opacity(0.12), foreground: .red) {
-                        store.updateRequest(request, to: .declined)
+            VStack(alignment: .leading, spacing: 10) {
+                if let primaryTransition {
+                    let style = transitionStyle(for: primaryTransition)
+                    actionButton(transitionTitle(for: primaryTransition), fill: style.fill, foreground: style.foreground) {
+                        store.updateRequest(request, to: primaryTransition)
                     }
                 }
-
-            case .accepted, .snoozed:
-                HStack(spacing: 10) {
-                    actionButton("开始做饭", fill: Color.kitchenOlive) {
-                        store.updateRequest(request, to: .cooking)
+                
+                let secondaryTransitions = transitions.filter { $0 != primaryTransition }
+                if !secondaryTransitions.isEmpty {
+                    Menu {
+                        ForEach(secondaryTransitions, id: \.self) { target in
+                            Button(transitionTitle(for: target)) {
+                                store.updateRequest(request, to: target)
+                            }
+                        }
+                    } label: {
+                        Label("更多操作", systemImage: "ellipsis.circle")
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                            .foregroundStyle(.secondary)
                     }
-                    actionButton("回到待处理", fill: Color.gray.opacity(0.15), foreground: .primary) {
-                        store.updateRequest(request, to: .pending)
-                    }
+                    .buttonStyle(.plain)
                 }
-
-            case .cooking:
-                HStack(spacing: 10) {
-                    actionButton("已完成", fill: Color.kitchenOlive) {
-                        store.updateRequest(request, to: .completed)
-                    }
-                    actionButton("改为稍后", fill: Color.gray.opacity(0.15), foreground: .primary) {
-                        store.updateRequest(request, to: .snoozed)
-                    }
+                
+                if let hint = primaryActionHint(for: request.status) {
+                    Text(hint)
+                        .font(.system(.caption, design: .rounded))
+                        .foregroundStyle(.secondary)
                 }
-
-            case .completed, .declined:
-                EmptyView()
             }
+        }
+    }
+    
+    private func primaryTransition(for status: RequestStatus, available: [RequestStatus]) -> RequestStatus? {
+        switch status {
+        case .pending:
+            if available.contains(.accepted) { return .accepted }
+        case .accepted, .snoozed:
+            if available.contains(.cooking) { return .cooking }
+        case .cooking:
+            if available.contains(.completed) { return .completed }
+        case .completed, .declined:
+            break
+        }
+        return available.first
+    }
+    
+    private func transitionTitle(for status: RequestStatus) -> String {
+        switch status {
+        case .pending:
+            return "回到待处理"
+        case .accepted:
+            return "接单"
+        case .snoozed:
+            return "稍后做"
+        case .cooking:
+            return "开始做饭"
+        case .completed:
+            return "标记完成"
+        case .declined:
+            return "这次不做"
+        }
+    }
+    
+    private func transitionStyle(for status: RequestStatus) -> (fill: Color, foreground: Color) {
+        switch status {
+        case .accepted:
+            return (Color.kitchenAccent, .white)
+        case .cooking, .completed:
+            return (Color.kitchenOlive, .white)
+        case .declined:
+            return (Color.red.opacity(0.12), .red)
+        case .pending, .snoozed:
+            return (Color.gray.opacity(0.15), .primary)
+        }
+    }
+    
+    private func primaryActionHint(for status: RequestStatus) -> String? {
+        switch status {
+        case .pending:
+            return "建议先接单，再安排制作节奏。"
+        case .accepted, .snoozed:
+            return "建议尽快开始做饭，减少家人等待。"
+        case .cooking:
+            return "完成后请及时标记，让点菜人看到最新状态。"
+        case .completed, .declined:
+            return nil
         }
     }
 
