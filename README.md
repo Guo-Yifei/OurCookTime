@@ -1,250 +1,221 @@
-# MyCookTime
+# OurCookTime
 
-一个给 2-6 位家庭成员使用的 iPhone 小应用原型。它把“家庭菜谱库”和“家庭点菜系统”合在一起，让家里常做饭的人维护菜谱，其他成员像看菜单一样浏览并点菜，做饭的人再决定是否接单、开始做、完成做饭。
+一个面向家庭内部使用的 iPhone 应用原型，用来把“家里会做什么”和“今天想吃什么”放进同一个协作流程里。
 
-当前仓库提供的是一个可以直接在 Xcode 中运行的 SwiftUI 原型：
+当前仓库名是 `OurCookTime`，Xcode 工程、Target 和应用内命名仍为 `MyCookTime`。这不是两个不同项目，而是同一个 SwiftUI 应用在仓库层和工程层的命名差异。
 
-- 已包含完整闭环：菜谱浏览、收藏、点菜、订单状态流转、做饭工作台、家庭成员切换。
-- 已包含本地持久化：首次启动会自动生成一份家庭演示数据，之后所有操作都会保存到本地 JSON。
-- 架构上已为多人同步预留接口：后续把 `LocalJSONKitchenRepository` 换成 `CloudKitKitchenRepository`，界面层不需要重写。
+## 项目状态
 
-## 为什么这样设计
+- V1 已完成，核心闭环已经跑通。
+- 当前版本支持本地 JSON 持久化，首次启动会自动生成一组家庭演示数据。
+- 自动化验证已通过：`MyCookTimeTests` 共 `21 tests, 0 failures`。
+- 当前仓库是可直接用 Xcode 打开并运行的 SwiftUI iPhone 项目。
 
-这个产品不是社区，也不是外卖平台，而是一个家庭内部的小系统。所以技术方案和交互策略都要围绕下面几点展开：
+## 这个项目解决什么问题
 
-- 用户少：2-6 人，不需要复杂权限和组织管理。
-- 场景高频但轻量：一天打开几次，每次 10 秒到 2 分钟。
-- 以“今晚吃什么”为核心，而不是以复杂内容创作为核心。
-- 需要长期沉淀家庭饮食记忆，但不应该让维护成本太高。
+很多家庭每天都会遇到同样的问题：
 
-## 当前原型包含什么
+- 会做饭的人不知道别人今天想吃什么。
+- 想吃的人只能靠口头提需求，容易遗漏，也没有后续状态反馈。
+- 家里常做的菜散落在记忆里，缺少一个长期可复用的家庭菜单。
 
-### 1. 首页
+`OurCookTime` 的目标不是做菜谱社区，也不是做外卖平台，而是把家庭内部“点菜 -> 处理 -> 完成”的小闭环做顺。
 
-- 今日推荐：根据常做菜和点菜次数做轻量推荐。
-- 家庭摘要：菜谱总数、活跃请求数、最受欢迎菜。
-- 今晚有人想吃：展示当前待处理或制作中的点菜请求。
-- 家常快选：把适合日常做的菜放在更高位置。
+## 核心功能
 
-### 2. 家庭菜单
+### 家庭菜谱库
+- 浏览全部菜谱，按分类筛选家里常做的菜。
+- 查看菜谱详情，包括食材、步骤、时长和标签。
+- 收藏常吃菜，形成个人偏好入口。
+- 做饭成员可以新增菜谱，持续沉淀家庭菜单。
 
-- 浏览全部菜谱。
-- 按分类过滤：家常菜、快手菜、汤类、面食、下饭菜、治愈系。
-- 查看菜品详情：食材、步骤、时间、标签。
-- 收藏常吃菜。
-- 做饭成员可新增菜谱。
+### 点菜与状态流转
+- 家庭成员可以从菜谱详情直接发起点菜请求。
+- 点菜可附带备注，`想吃时间` 为可选项。
+- 做饭成员在厨房工作台集中处理请求。
+- 当前支持的状态包括：`待接单`、`已接单`、`稍后做`、`制作中`、`已完成`、`这次不做`。
 
-### 3. 点菜与订单
+### 家庭协作体验
+- 支持切换家庭成员身份，模拟不同角色的真实使用场景。
+- 首页优先展示活跃请求、今日推荐和下一步动作。
+- 普通成员与做饭成员看到的入口和操作权限不同。
+- 关键空态、无权限态和错误提示已经纳入 V1。
 
-- 家庭成员可以点某道菜，并附带备注和想吃时间。
-- 做饭成员在“厨房工作台”查看请求。
-- 支持状态流转：
-  - `待接单`
-  - `已接单`
-  - `稍后做`
-  - `制作中`
-  - `已完成`
-  - `这次不做`
+### 本地数据保留
+- 所有核心操作都会保存到本地 JSON。
+- 重启 App 后，成员、菜谱、收藏和请求状态都会保留。
+- 本地数据损坏时会自动回退到演示数据，并修正失效引用。
 
-### 4. 家庭空间
-
-- 切换成员身份，便于原型阶段模拟不同家庭成员。
-- 查看家庭邀请码。
-- 查看收藏菜谱。
-- 查看家庭饮食积累数据。
-
-## 技术方案
-
-### 客户端
+## 技术栈与架构
 
 - `Swift + SwiftUI`
-- 单向数据流：`AppStore` 统一管理页面状态和用户动作
-- 轻量仓储层：`KitchenRepository`
-- 本地原型实现：`LocalJSONKitchenRepository`
+- 中心状态层：`AppStore`
+- 数据访问边界：`KitchenRepository`
+- 当前仓储实现：`LocalJSONKitchenRepository`
+- 测试：`XCTest`
 
-### 多人同步推荐方案
-
-正式进入家庭多人测试时，推荐接入 `CloudKit`，原因如下：
-
-- iOS 原生能力，减少外部服务依赖。
-- 很适合小规模私人数据同步。
-- 和推送通知、Apple ID 生态整合自然。
-- 不需要自己维护服务器。
-
-建议做法：
-
-- `Household`、`Recipe`、`MealRequest` 映射到 CloudKit Record。
-- 用家庭邀请码完成加入家庭。
-- 用 `CKQuerySubscription` 推送新点菜和状态变更。
-- 本地仍保留 JSON/缓存层，保证弱网可用。
+当前版本是本地优先原型，没有后端服务，也没有多设备同步。仓库已经为后续扩展预留了仓储层边界，后面如果进入家庭多人真实使用阶段，可以把本地仓储替换成云端实现，而不需要重写 UI。
 
 ## 项目结构
 
 ```text
-MyCookTime/
+OurCookTime/
 ├── README.md
+├── CONTRIBUTING.md
+├── .github/
+│   └── pull_request_template.md
 ├── docs/
 │   ├── PROJECT_PLAN.md
-│   └── TEAM_OPERATING_MODEL.md
+│   ├── TEAM_OPERATING_MODEL.md
+│   ├── design/
+│   ├── engineering/
+│   ├── plans/
+│   ├── roles/
+│   └── testing/
 ├── scripts/
 │   └── generate_app_icons.swift
 ├── MyCookTime.xcodeproj/
-└── MyCookTime/
-    ├── MyCookTimeApp.swift
-    ├── App/
-    │   └── AppStore.swift
-    ├── Domain/
-    │   └── Models.swift
-    ├── Data/
-    │   ├── KitchenRepository.swift
-    │   └── LocalJSONKitchenRepository.swift
-    ├── Features/
-    │   ├── Shared/
-    │   │   └── RootView.swift
-    │   ├── Home/
-    │   │   └── HomeView.swift
-    │   ├── Cookbook/
-    │   │   └── CookbookView.swift
-    │   ├── Orders/
-    │   │   └── OrdersView.swift
-    │   └── Profile/
-    │       └── ProfileView.swift
-    └── Resources/
-        └── Assets.xcassets
+├── MyCookTime/
+│   ├── MyCookTimeApp.swift
+│   ├── App/
+│   ├── Data/
+│   ├── Domain/
+│   ├── Features/
+│   └── Resources/
+└── MyCookTimeTests/
+    └── AppStoreTests.swift
 ```
 
-## 团队协作与文档入口
+几个关键入口：
 
-- 团队协作总览：[docs/TEAM_OPERATING_MODEL.md](docs/TEAM_OPERATING_MODEL.md)
-- 产品规划与里程碑：[docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
-- PM 职责与 V1 范围：[docs/roles/pm.md](docs/roles/pm.md)、[docs/plans/v1_scope_and_acceptance.md](docs/plans/v1_scope_and_acceptance.md)
-- V1 退出清单（收口标准）：[docs/plans/v1_exit_checklist.md](docs/plans/v1_exit_checklist.md)
-- 设计职责与体验规范：[docs/roles/design.md](docs/roles/design.md)、[docs/design/v1_experience_spec.md](docs/design/v1_experience_spec.md)
-- 开发职责与工作流：[docs/roles/engineering.md](docs/roles/engineering.md)、[docs/engineering/development_workflow.md](docs/engineering/development_workflow.md)
-- 测试职责与回归清单：[docs/roles/qa.md](docs/roles/qa.md)、[docs/testing/v1_regression_checklist.md](docs/testing/v1_regression_checklist.md)
+- 应用入口：[MyCookTime/MyCookTimeApp.swift](MyCookTime/MyCookTimeApp.swift)
+- 根状态层：[MyCookTime/App/AppStore.swift](MyCookTime/App/AppStore.swift)
+- 仓储协议：[MyCookTime/Data/KitchenRepository.swift](MyCookTime/Data/KitchenRepository.swift)
+- 本地实现：[MyCookTime/Data/LocalJSONKitchenRepository.swift](MyCookTime/Data/LocalJSONKitchenRepository.swift)
 
-## 从 0 开始运行
+## 在本地运行
 
-### 运行前准备
+### 环境要求
 
-你需要：
+- macOS
+- Xcode
+- 一个可用的 iPhone Simulator，或者一台真机 iPhone
 
-- 一台 Mac
-- 已安装完整 Xcode
-- 一个 iPhone 模拟器，或者一台真机 iPhone
+### 运行步骤
 
-本机如果已经安装了 Xcode，但命令行仍指向 Command Line Tools，可以先执行：
+1. 用 Xcode 打开 [MyCookTime.xcodeproj](MyCookTime.xcodeproj)
+2. 选择 Scheme：`MyCookTime`
+3. 选择一个 iPhone 模拟器，例如 `iPhone 17 Pro`
+4. 按 `Command + R`
+
+首次启动会自动生成演示家庭数据，包括家庭成员、菜谱和示例请求，方便直接验证完整流程。
+
+### 如何快速验证产品闭环
+
+1. 在“家庭空间”切换到普通成员，例如 `我`
+2. 进入“家庭菜单”，打开一道菜并点击 `点这道菜`
+3. 提交请求后，去“点菜与订单”确认状态为 `待接单`
+4. 切换到做饭成员，例如 `妈妈`
+5. 在“点菜与订单 -> 做饭工作台”中依次执行接单、开始做饭、完成
+6. 再切回请求发起者，确认状态已同步变化
+
+## 运行测试
+
+推荐使用 Xcode 或命令行执行完整测试。
+
+### 完整测试
 
 ```bash
-sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild \
+  -project MyCookTime.xcodeproj \
+  -scheme MyCookTime \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4' \
+  -derivedDataPath /tmp/MyCookTimeDerivedData \
+  CODE_SIGNING_ALLOWED=NO \
+  test
 ```
 
-如果你不想改系统默认值，也可以直接双击打开工程文件：
+### 快速类型检查
 
-- `MyCookTime.xcodeproj`
-
-### 用 Xcode 运行到模拟器
-
-1. 用 Xcode 打开 `MyCookTime.xcodeproj`
-2. 在顶部选择 Scheme：`MyCookTime`
-3. 选择一个 iPhone 模拟器，例如 `iPhone 16`
-4. 按左上角的 Run 按钮，或者快捷键 `Command + R`
-5. 第一次启动会看到演示数据：
-   - 家庭成员：妈妈、爸爸、我
-   - 菜谱：红烧排骨、番茄炒蛋、青椒肉丝、牛肉面、炖鸡汤
-   - 几条示例点菜请求
-
-### 在真机安装测试
-
-1. 用数据线连接 iPhone
-2. 在 Xcode 左上角把运行目标切到你的 iPhone
-3. 第一次运行时，进入 Target 的 `Signing & Capabilities`
-4. 选择你的 Apple ID Team
-5. 保持 Bundle Identifier 唯一，例如：
-
-```text
-com.yourname.MyCookTime
+```bash
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc \
+  -typecheck \
+  -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.4.sdk \
+  -target arm64-apple-ios17.0-simulator \
+  -module-name MyCookTime \
+  MyCookTime/MyCookTimeApp.swift \
+  MyCookTime/App/AppStore.swift \
+  MyCookTime/Domain/Models.swift \
+  MyCookTime/Data/KitchenRepository.swift \
+  MyCookTime/Data/LocalJSONKitchenRepository.swift \
+  MyCookTime/Features/Shared/RootView.swift \
+  MyCookTime/Features/Home/HomeView.swift \
+  MyCookTime/Features/Cookbook/CookbookView.swift \
+  MyCookTime/Features/Orders/OrdersView.swift \
+  MyCookTime/Features/Profile/ProfileView.swift
 ```
 
-6. 点击 Run，Xcode 会把 App 安装到手机
-7. 手机上如果提示“未受信任的开发者”，进入：
+如果新机器缺少匹配的 iOS Simulator runtime，可以先执行：
 
-```text
-设置 -> 通用 -> VPN 与设备管理 -> 信任开发者
+```bash
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild \
+  -downloadPlatform iOS
 ```
 
-### 如何验证主要流程
+## 本地数据说明
 
-第一次打开后，建议按下面顺序走一遍：
+当前版本会把数据保存到 App 沙盒中的 `Application Support/MyCookTime/household.json`。
 
-1. 在“家庭空间”页切换到 `我`
-2. 去“家庭菜单”打开一道菜，例如 `番茄炒蛋`
-3. 点击 `点这道菜`
-4. 填写备注，例如 `少辣，今晚想吃`
-5. 提交后进入“点菜与订单”页，确认状态为 `待接单`
-6. 再去“家庭空间”切换到 `妈妈`
-7. 打开“点菜与订单 -> 做饭工作台`
-8. 依次点击：
-   - `接单`
-   - `开始做饭`
-   - `已完成`
-9. 再切回 `我`，确认订单状态已经变更
+- 想保留测试数据：直接继续使用即可
+- 想回到初始演示状态：删除 App 后重新运行
+- 想进入多人同步阶段：后续可用云端仓储替换当前本地实现
 
-这样就验证了一个完整闭环。
+## 文档入口
 
-## 本地数据保存在哪里
+- 产品规划：[docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
+- 团队协作总览：[docs/TEAM_OPERATING_MODEL.md](docs/TEAM_OPERATING_MODEL.md)
+- V1 范围与验收：[docs/plans/v1_scope_and_acceptance.md](docs/plans/v1_scope_and_acceptance.md)
+- V1 退出清单：[docs/plans/v1_exit_checklist.md](docs/plans/v1_exit_checklist.md)
+- 设计规范：[docs/design/v1_experience_spec.md](docs/design/v1_experience_spec.md)
+- 开发流程：[docs/engineering/development_workflow.md](docs/engineering/development_workflow.md)
+- 测试回归清单：[docs/testing/v1_regression_checklist.md](docs/testing/v1_regression_checklist.md)
+- 贡献说明：[CONTRIBUTING.md](CONTRIBUTING.md)
 
-这个原型当前会把数据保存到 App 的本地沙盒 `Application Support/MyCookTime/household.json`。
+## GitHub 协作方式
 
-对新手来说，你可以这样理解：
+本仓库默认采用：
 
-- 如果只是继续日常测试，不需要管它
-- 如果想完全重置演示数据，最简单的方法是删除 App 后重新运行
-- 如果以后接入 CloudKit，就会把这层本地 JSON 替换为“本地缓存 + 云同步”
+- `main` 作为可发布基线
+- `codex/<topic>` 作为功能或修复分支
+- 通过 Pull Request 合并
 
-## 新手测试清单
+详细规范见：[CONTRIBUTING.md](CONTRIBUTING.md)
 
-### 手动功能测试
+## Roadmap
 
-- 首页是否显示推荐菜和活跃请求
-- 菜单页是否可按分类筛选
-- 菜谱详情页是否能看到食材和步骤
-- 收藏按钮是否生效
-- 做饭成员是否可以新增菜谱
-- 点菜提交后，订单是否出现在列表
-- 做饭工作台是否可以推进订单状态
-- 切换成员后，`我点的` 内容是否变化
-- 退出 App 再重进，数据是否还在
+### 已完成的 V1
+- 家庭菜谱浏览、分类、详情
+- 收藏
+- 点菜请求创建
+- 厨房工作台与状态流转
+- 家庭成员切换
+- 本地 JSON 持久化
+- 核心单测与回归清单
 
-### 异常测试
+### 下一阶段重点
+- 继续拆分大视图与公共组件，降低维护成本
+- 补充更多 UI 层验证
+- 评估接入云同步能力
+- 继续打磨首页、菜单页和工作台的细节体验
 
-- 备注为空时能否正常点菜
-- 新增菜谱时如果没有步骤或食材，保存按钮应不可点
-- 非做饭成员进入工作台时，应提示不要处理订单
+## 贡献与协作
 
-## V1 当前验证状态（2026-03-27）
+如果你准备继续开发这个仓库，建议先读：
 
-- 功能闭环、状态机、权限和核心空态已收口到 V1 范围内。
-- `swiftc -typecheck`（iOS target）可稳定运行，用于快速拦截 Swift 编译级问题。
-- 已通过 `xcodebuild -downloadPlatform iOS` 补齐 iOS 26.4 Simulator runtime。
-- 完整 `xcodebuild test` 已在 iOS 26.4 模拟器上跑通，`MyCookTimeTests` 共 21 条测试全部通过。
-- 如果换到新机器开发，先确认存在匹配的 iOS Simulator runtime；缺失时可先运行 `xcodebuild -downloadPlatform iOS` 再执行测试链。
+- [CONTRIBUTING.md](CONTRIBUTING.md)
+- [docs/engineering/development_workflow.md](docs/engineering/development_workflow.md)
 
-完整出门条件见：[docs/plans/v1_exit_checklist.md](docs/plans/v1_exit_checklist.md)。  
-回归执行细则见：[docs/testing/v1_regression_checklist.md](docs/testing/v1_regression_checklist.md)。
-
-## 以后怎么继续扩展
-
-优先级建议如下：
-
-1. 接入 `CloudKit`，实现多设备同步
-2. 接入推送通知，处理新点菜和订单完成提醒
-3. 加入 `PhotosPicker`，支持拍照或从相册选菜图
-4. 加入“今日菜单”与“本周常做”推荐逻辑
-5. 加入“食材清单联动”，把多道点菜自动合并成采购清单
-
-## 详细产品与架构说明
-
-见：
-
-- [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
+当前推荐的协作方式是：`main` 保持稳定，开发从 `codex/<topic>` 分支开始，变更通过 PR 收口，文档和测试与代码同步更新。

@@ -7,7 +7,7 @@
 - **Design**：信息架构、状态与空态规范、关键交互、文案基调。交付物：`docs/roles/design.md`、`docs/design/v1_experience_spec.md`。
 - **Engineering**：架构边界、状态/权限规则、实现与代码规范，维护运行手册。交付物：`docs/roles/engineering.md`、`docs/engineering/development_workflow.md`。
 - **QA**：测试策略、P0/P1 回归、自动化/手工用例、上线检查单。交付物：`docs/roles/qa.md`、`docs/testing/v1_regression_checklist.md`。
-- **Docs/Ops**：维护 README 和团队协作文档，确保文档入口清晰、信息最新；协调版本对外发布所需的信息和路径。交付物：`README.md`、`docs/TEAM_OPERATING_MODEL.md`。
+- **Docs/Ops**：维护 README、贡献说明和团队协作文档，确保文档入口清晰、信息最新；协调版本对外发布所需的信息和路径。交付物：`README.md`、`CONTRIBUTING.md`、`docs/TEAM_OPERATING_MODEL.md`。
 
 ## 工作流（适用于每个需求或版本）
 1. **需求收敛**：PM 更新/确认 `docs/PROJECT_PLAN.md` 中的范围与验收标准。
@@ -19,6 +19,7 @@
 
 ## 文档位置与维护人
 - 仓库入口与运行指南：[README.md](../README.md) — 维护人：Docs/Ops
+- 贡献说明与 GitHub 协作入口：[CONTRIBUTING.md](../CONTRIBUTING.md) — 维护人：Docs/Ops
 - 产品规划与验收：[docs/PROJECT_PLAN.md](PROJECT_PLAN.md) — 维护人：PM
 - PM 角色与版本范围：[docs/roles/pm.md](roles/pm.md)、[docs/plans/v1_scope_and_acceptance.md](plans/v1_scope_and_acceptance.md) — 维护人：PM
 - 设计角色与体验规范：[docs/roles/design.md](roles/design.md)、[docs/design/v1_experience_spec.md](design/v1_experience_spec.md) — 维护人：Design
@@ -33,6 +34,6 @@
 - 文档更新与代码改动同步进行：合并前 README 和相关文档必须能反映本次变更。
 
 ## 提交与版本管理（配合后续 Git 流程）
-- 在本地按功能/修复建分支（建议前缀 `codex/feature-xxx` 或 `codex/fix-xxx`）。
-- 每次合并前确保：关键路径手工回归通过、相关文档已更新、没有未解释的错误提示或空态缺失。
+- 在本地按功能/修复建分支（统一使用 `codex/<topic>`）。
+- 每次合并前确保：关键路径手工回归通过、相关文档已更新、没有未解释的错误提示或空态缺失，并补齐 PR 描述中的验证信息。
 - 保持提交信息清晰，包含变更意图与范围；不要压缩无关改动到同一次提交。
