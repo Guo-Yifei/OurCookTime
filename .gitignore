@@ -1,0 +1,27 @@
+.DS_Store
+
+# Xcode user and workspace state
+*.xcuserstate
+xcuserdata/
+MyCookTime.xcodeproj/project.xcworkspace/xcuserdata/
+
+# Build artifacts
+DerivedData/
+build/
+.build/
+
+# Swift / clang caches
+.swiftpm/
+ModuleCache.noindex/
+*.swp
+*.tmp
+
+# Fastlane / screenshots / logs
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/
+fastlane/test_output/
+
+# Local tooling caches
+.idea/
+.vscode/
