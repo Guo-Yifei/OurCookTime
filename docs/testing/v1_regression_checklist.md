@@ -1,5 +1,7 @@
 # V1 回归与验证清单（QA 执行版）
 
+本清单用于“怎么测”；V1 是否可收口以 [docs/plans/v1_exit_checklist.md](../plans/v1_exit_checklist.md) 为最终判定。
+
 ## 最小回归路径（每次合并前必跑）
 1. 成员切换  
    - 在“家庭空间”切换做饭成员 ↔ 普通成员，检查首页/菜单/点菜/家庭页的入口和按钮权限随身份变化。
@@ -31,6 +33,7 @@
 - **P1**：  
   - 派生列表正确性：`myRequests`、`kitchenBoardRequests`、`activeRequestCount`、`completedRequestCount`、`topRecipeTitle`。  
   - 本地数据修复：`selectedMemberID` 无效、成员/菜谱引用缺失时的降级。  
+  - 损坏数据分支：本地 `household.json` 损坏时，Repository 抛错与 AppStore 回退演示数据的路径。  
   - Repository 首次启动与已有数据路径。
 - **P2**：  
   - 边界与空数据：空成员/菜谱/请求不崩溃；无想吃时间的请求展示正确。  
@@ -52,7 +55,7 @@
 
 ## 提交前验证清单（开发自检 + QA 快速回归）
 - 跑通过 `swiftc -typecheck`（iOS target）。
-- 关键单测通过（P0 覆盖项）。
+- 关键单测通过（P0 覆盖项）；优先直接执行完整 `xcodebuild test`。
 - 手工走“最小回归路径”1-4 步；如改动持久化或数据层，再跑 7。
 - 若改动状态机/权限/派生逻辑，复验对应 UI 显隐与数字一致性。
 - 若改动页面结构，复验空态与主操作入口。
@@ -62,8 +65,10 @@
 - 根据改动范围补充专项验证（如：只改菜谱页，则重点回归搜索/筛选/详情/点菜）。
 - 记录缺陷与复现步骤，更新此清单或用例覆盖范围。
 
-## 环境阻塞时的替代验证（当前缺可用 Simulator runtime）
-- 代码层校验：运行 `swiftc -typecheck`（iOS target）；构建模块产物 `swiftc -emit-module -enable-testing`，校验 AppStore 单测编译。
-- 单测替代：先跑 Swift 层单测（P0）在本地 typecheck/模拟构建，通过后再补手工最小路径。
-- 设备/无模拟器构建：使用 `xcodebuild -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build-for-testing` 确认编译链无业务错误（当前仅卡资产因缺 runtime）。
-- 手工验证顺序：优先覆盖状态/权限/持久化三类操作；订单状态按钮显隐；数据重启保留；空态与无权限态。
+## 环境阻塞时的替代验证（备用）
+- 当前状态（2026-03-27）：本机已补齐 iOS 26.4 Simulator runtime，并完成 `xcodebuild test` 全绿验证（21 tests passed）。
+- 若换到其他机器出现同类阻塞，可先执行 `xcodebuild -downloadPlatform iOS` 补齐匹配 runtime。
+- 代码层校验：先跑 `swiftc -typecheck`（iOS target），保证本轮改动无 Swift 编译级错误。
+- 测试替代：先完成 P0 自动化用例编写/维护，再执行“最小回归路径”1-8 手工验证并记录结果。
+- 环境恢复后补验：第一时间复跑 `xcodebuild ... build-for-testing` + XCTest，关闭 `Soft Done` 状态。
+- 结论同步：每轮回归结束后，把结论同步到 V1 退出清单执行记录。

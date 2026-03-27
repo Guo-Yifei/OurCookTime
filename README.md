@@ -115,12 +115,13 @@ MyCookTime/
 
 ## 团队协作与文档入口
 
-- 团队协作总览：[docs/TEAM_OPERATING_MODEL.md](/Users/guoyifei/Desktop/MyCookTime/docs/TEAM_OPERATING_MODEL.md)
-- 产品规划与里程碑：[docs/PROJECT_PLAN.md](/Users/guoyifei/Desktop/MyCookTime/docs/PROJECT_PLAN.md)
-- PM 职责与 V1 范围：[docs/roles/pm.md](/Users/guoyifei/Desktop/MyCookTime/docs/roles/pm.md)、[docs/plans/v1_scope_and_acceptance.md](/Users/guoyifei/Desktop/MyCookTime/docs/plans/v1_scope_and_acceptance.md)
-- 设计职责与体验规范：[docs/roles/design.md](/Users/guoyifei/Desktop/MyCookTime/docs/roles/design.md)、[docs/design/v1_experience_spec.md](/Users/guoyifei/Desktop/MyCookTime/docs/design/v1_experience_spec.md)
-- 开发职责与工作流：[docs/roles/engineering.md](/Users/guoyifei/Desktop/MyCookTime/docs/roles/engineering.md)、[docs/engineering/development_workflow.md](/Users/guoyifei/Desktop/MyCookTime/docs/engineering/development_workflow.md)
-- 测试职责与回归清单：[docs/roles/qa.md](/Users/guoyifei/Desktop/MyCookTime/docs/roles/qa.md)、[docs/testing/v1_regression_checklist.md](/Users/guoyifei/Desktop/MyCookTime/docs/testing/v1_regression_checklist.md)
+- 团队协作总览：[docs/TEAM_OPERATING_MODEL.md](docs/TEAM_OPERATING_MODEL.md)
+- 产品规划与里程碑：[docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
+- PM 职责与 V1 范围：[docs/roles/pm.md](docs/roles/pm.md)、[docs/plans/v1_scope_and_acceptance.md](docs/plans/v1_scope_and_acceptance.md)
+- V1 退出清单（收口标准）：[docs/plans/v1_exit_checklist.md](docs/plans/v1_exit_checklist.md)
+- 设计职责与体验规范：[docs/roles/design.md](docs/roles/design.md)、[docs/design/v1_experience_spec.md](docs/design/v1_experience_spec.md)
+- 开发职责与工作流：[docs/roles/engineering.md](docs/roles/engineering.md)、[docs/engineering/development_workflow.md](docs/engineering/development_workflow.md)
+- 测试职责与回归清单：[docs/roles/qa.md](docs/roles/qa.md)、[docs/testing/v1_regression_checklist.md](docs/testing/v1_regression_checklist.md)
 
 ## 从 0 开始运行
 
@@ -144,7 +145,7 @@ sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
 
 ### 用 Xcode 运行到模拟器
 
-1. 用 Xcode 打开 `/Users/guoyifei/Desktop/MyCookTime/MyCookTime.xcodeproj`
+1. 用 Xcode 打开 `MyCookTime.xcodeproj`
 2. 在顶部选择 Scheme：`MyCookTime`
 3. 选择一个 iPhone 模拟器，例如 `iPhone 16`
 4. 按左上角的 Run 按钮，或者快捷键 `Command + R`
@@ -221,6 +222,17 @@ com.yourname.MyCookTime
 - 新增菜谱时如果没有步骤或食材，保存按钮应不可点
 - 非做饭成员进入工作台时，应提示不要处理订单
 
+## V1 当前验证状态（2026-03-27）
+
+- 功能闭环、状态机、权限和核心空态已收口到 V1 范围内。
+- `swiftc -typecheck`（iOS target）可稳定运行，用于快速拦截 Swift 编译级问题。
+- 已通过 `xcodebuild -downloadPlatform iOS` 补齐 iOS 26.4 Simulator runtime。
+- 完整 `xcodebuild test` 已在 iOS 26.4 模拟器上跑通，`MyCookTimeTests` 共 21 条测试全部通过。
+- 如果换到新机器开发，先确认存在匹配的 iOS Simulator runtime；缺失时可先运行 `xcodebuild -downloadPlatform iOS` 再执行测试链。
+
+完整出门条件见：[docs/plans/v1_exit_checklist.md](docs/plans/v1_exit_checklist.md)。  
+回归执行细则见：[docs/testing/v1_regression_checklist.md](docs/testing/v1_regression_checklist.md)。
+
 ## 以后怎么继续扩展
 
 优先级建议如下：
@@ -235,4 +247,4 @@ com.yourname.MyCookTime
 
 见：
 
-- [docs/PROJECT_PLAN.md](/Users/guoyifei/Desktop/MyCookTime/docs/PROJECT_PLAN.md)
+- [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)

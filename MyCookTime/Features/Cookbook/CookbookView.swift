@@ -5,6 +5,16 @@ struct CookbookView: View {
     @State private var searchText = ""
     @State private var selectedCategory: RecipeCategory?
     @State private var showingEditor = false
+    
+    private var filterSummaryText: String {
+        if filteredRecipes.isEmpty {
+            return "当前筛选下暂无结果"
+        }
+        if let selectedCategory {
+            return "当前筛选：\(selectedCategory.title) · 共 \(filteredRecipes.count) 道"
+        }
+        return "当前筛选：全部 · 共 \(filteredRecipes.count) 道"
+    }
 
     private var filteredRecipes: [Recipe] {
         store.recipes.filter { recipe in
@@ -20,51 +30,14 @@ struct CookbookView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 20) {
                     headerNotice
-                    filters
+                    filterSection
+                    Text(filterSummaryText)
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundStyle(.secondary)
 
-                    if filteredRecipes.isEmpty {
-                        emptyState
-                    } else {
-                        ForEach(filteredRecipes, id: \.id) { recipe in
-                            NavigationLink {
-                                RecipeDetailView(recipe: recipe)
-                            } label: {
-                                KitchenCard {
-                                    HStack(spacing: 16) {
-                                        RecipeArt(symbol: recipe.coverSymbol, compact: true)
-                                            .frame(width: 92)
-                                        VStack(alignment: .leading, spacing: 8) {
-                                            HStack {
-                                                Text(recipe.title)
-                                                    .font(.system(.headline, design: .rounded).weight(.bold))
-                                                    .foregroundStyle(.primary)
-                                                Spacer()
-                                                if store.isFavorite(recipe) {
-                                                    Image(systemName: "heart.fill")
-                                                        .foregroundStyle(Color.kitchenAccent)
-                                                }
-                                            }
-
-                                            Text(recipe.summary)
-                                                .font(.system(.subheadline, design: .rounded))
-                                                .foregroundStyle(.secondary)
-                                                .lineLimit(2)
-
-                                            HStack(spacing: 8) {
-                                                TagChip(title: recipe.categories.first?.title ?? "家常菜")
-                                                Text("\(recipe.prepMinutes) 分钟")
-                                                    .font(.system(.caption, design: .rounded))
-                                                    .foregroundStyle(.secondary)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
+                    recipesContent
                 }
                 .padding(20)
             }
@@ -88,14 +61,28 @@ struct CookbookView: View {
         }
     }
 
+    @ViewBuilder
+    private var recipesContent: some View {
+        if filteredRecipes.isEmpty {
+            emptyState
+        } else {
+            ForEach(filteredRecipes, id: \.id) { recipe in
+                NavigationLink {
+                    RecipeDetailView(recipe: recipe)
+                } label: {
+                    CookbookRecipeRow(recipe: recipe, isFavorite: store.isFavorite(recipe))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
     private var headerNotice: some View {
-        KitchenCard {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(store.canCurrentMemberEditRecipes ? "当前是做饭成员视角" : "当前是家庭成员视角")
-                    .font(.system(.headline, design: .rounded).weight(.bold))
-                Text(store.canCurrentMemberEditRecipes ? "这里既是家庭菜单，也是新增常做菜的入口。" : "这里主要用来找菜、看做法和发起点菜请求。")
-                    .font(.system(.subheadline, design: .rounded))
-                    .foregroundStyle(.secondary)
+        CookbookRoleNoticeCard(canEditRecipes: store.canCurrentMemberEditRecipes) {
+            if store.canCurrentMemberEditRecipes {
+                showingEditor = true
+            } else {
+                store.selectedTab = .requests
             }
         }
     }
@@ -139,6 +126,13 @@ struct CookbookView: View {
             }
         }
     }
+    
+    private var filterSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader("筛选菜谱", subtitle: "先按分类和关键词缩小范围，再决定今天想吃什么")
+            filters
+        }
+    }
 
     private func filterChip(title: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -153,6 +147,77 @@ struct CookbookView: View {
                 .foregroundStyle(active ? Color.kitchenAccent : Color.primary)
         }
         .buttonStyle(.plain)
+    }
+}
+
+private struct CookbookRoleNoticeCard: View {
+    let canEditRecipes: Bool
+    let onPrimaryAction: () -> Void
+
+    var body: some View {
+        KitchenCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(canEditRecipes ? "当前是做饭成员视角" : "当前是家庭成员视角")
+                    .font(.system(.headline, design: .rounded).weight(.bold))
+                Text(
+                    canEditRecipes
+                    ? "这里既是家庭菜单，也是新增常做菜的入口。"
+                    : "当前身份不能新增菜谱，你可以在这里找菜并发起点菜请求。"
+                )
+                .font(.system(.subheadline, design: .rounded))
+                .foregroundStyle(.secondary)
+
+                Button {
+                    onPrimaryAction()
+                } label: {
+                    Label(
+                        canEditRecipes ? "新增家里常做菜" : "查看我的点菜状态",
+                        systemImage: canEditRecipes ? "plus" : "arrow.right"
+                    )
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                    .foregroundStyle(Color.kitchenAccent)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+private struct CookbookRecipeRow: View {
+    let recipe: Recipe
+    let isFavorite: Bool
+
+    var body: some View {
+        KitchenCard {
+            HStack(spacing: 16) {
+                RecipeArt(symbol: recipe.coverSymbol, compact: true)
+                    .frame(width: 92)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(recipe.title)
+                            .font(.system(.headline, design: .rounded).weight(.bold))
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        if isFavorite {
+                            Image(systemName: "heart.fill")
+                                .foregroundStyle(Color.kitchenAccent)
+                        }
+                    }
+
+                    Text(recipe.summary)
+                        .font(.system(.subheadline, design: .rounded))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+
+                    HStack(spacing: 8) {
+                        TagChip(title: recipe.categories.first?.title ?? "家常菜")
+                        Text("\(recipe.prepMinutes) 分钟")
+                            .font(.system(.caption, design: .rounded))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -283,6 +348,7 @@ struct MealRequestComposerView: View {
     @Environment(\.dismiss) private var dismiss
 
     let recipe: Recipe
+    private let unspecifiedDesiredTimeText = "未指定想吃时间，由做饭成员统一安排。"
     @State private var desiredAt = Calendar.current.date(bySettingHour: 19, minute: 0, second: 0, of: Date()) ?? Date()
     @State private var shouldSpecifyDesiredTime = false
     @State private var note = ""
@@ -297,7 +363,7 @@ struct MealRequestComposerView: View {
                     if shouldSpecifyDesiredTime {
                         DatePicker("想吃时间", selection: $desiredAt, displayedComponents: [.date, .hourAndMinute])
                     } else {
-                        Text("不指定也可以，做饭成员会在工作台里统一安排。")
+                        Text(unspecifiedDesiredTimeText)
                             .font(.system(.subheadline, design: .rounded))
                             .foregroundStyle(.secondary)
                     }
@@ -306,7 +372,7 @@ struct MealRequestComposerView: View {
                 }
 
                 Section("提交后会发生什么") {
-                    Text("想吃时间不指定也可以，做饭成员会在工作台里统一安排。")
+                    Text(unspecifiedDesiredTimeText)
                     Text("做饭的人会在工作台看到这条请求，并可选择接单、稍后做或暂时不做。")
                     Text("当订单完成后，点菜的人可以在“点菜”页看到状态变更。")
                 }

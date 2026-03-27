@@ -18,13 +18,13 @@
 6. **集成与发布**：Docs/Ops 更新 README 的文档入口，PM/Engineering 共同确认验收，QA 过签后再对外。
 
 ## 文档位置与维护人
-- 仓库入口与运行指南：`[README.md](/Users/guoyifei/Desktop/MyCookTime/README.md)` — 维护人：Docs/Ops
-- 产品规划与验收：`[docs/PROJECT_PLAN.md](/Users/guoyifei/Desktop/MyCookTime/docs/PROJECT_PLAN.md)` — 维护人：PM
-- PM 角色与版本范围：`[docs/roles/pm.md](/Users/guoyifei/Desktop/MyCookTime/docs/roles/pm.md)`、`[docs/plans/v1_scope_and_acceptance.md](/Users/guoyifei/Desktop/MyCookTime/docs/plans/v1_scope_and_acceptance.md)` — 维护人：PM
-- 设计角色与体验规范：`[docs/roles/design.md](/Users/guoyifei/Desktop/MyCookTime/docs/roles/design.md)`、`[docs/design/v1_experience_spec.md](/Users/guoyifei/Desktop/MyCookTime/docs/design/v1_experience_spec.md)` — 维护人：Design
-- 开发角色与工作流：`[docs/roles/engineering.md](/Users/guoyifei/Desktop/MyCookTime/docs/roles/engineering.md)`、`[docs/engineering/development_workflow.md](/Users/guoyifei/Desktop/MyCookTime/docs/engineering/development_workflow.md)` — 维护人：Engineering
-- 测试角色与回归清单：`[docs/roles/qa.md](/Users/guoyifei/Desktop/MyCookTime/docs/roles/qa.md)`、`[docs/testing/v1_regression_checklist.md](/Users/guoyifei/Desktop/MyCookTime/docs/testing/v1_regression_checklist.md)` — 维护人：QA
-- 团队协作总览（本文）：`[docs/TEAM_OPERATING_MODEL.md](/Users/guoyifei/Desktop/MyCookTime/docs/TEAM_OPERATING_MODEL.md)` — 维护人：Docs/Ops
+- 仓库入口与运行指南：[README.md](../README.md) — 维护人：Docs/Ops
+- 产品规划与验收：[docs/PROJECT_PLAN.md](PROJECT_PLAN.md) — 维护人：PM
+- PM 角色与版本范围：[docs/roles/pm.md](roles/pm.md)、[docs/plans/v1_scope_and_acceptance.md](plans/v1_scope_and_acceptance.md) — 维护人：PM
+- 设计角色与体验规范：[docs/roles/design.md](roles/design.md)、[docs/design/v1_experience_spec.md](design/v1_experience_spec.md) — 维护人：Design
+- 开发角色与工作流：[docs/roles/engineering.md](roles/engineering.md)、[docs/engineering/development_workflow.md](engineering/development_workflow.md) — 维护人：Engineering
+- 测试角色与回归清单：[docs/roles/qa.md](roles/qa.md)、[docs/testing/v1_regression_checklist.md](testing/v1_regression_checklist.md) — 维护人：QA
+- 团队协作总览（本文）：[docs/TEAM_OPERATING_MODEL.md](TEAM_OPERATING_MODEL.md) — 维护人：Docs/Ops
 
 ## 沟通与决策原则
 - 任何影响业务规则的改动，必须先过 PM/Tech/QA 三角确认。
