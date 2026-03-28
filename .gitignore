@@ -3,7 +3,7 @@
 # Xcode user and workspace state
 *.xcuserstate
 xcuserdata/
-MyCookTime.xcodeproj/project.xcworkspace/xcuserdata/
+OurCookTime.xcodeproj/project.xcworkspace/xcuserdata/
 
 # Build artifacts
 DerivedData/

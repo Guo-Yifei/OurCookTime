@@ -2,13 +2,13 @@
 
 一个面向家庭内部使用的 iPhone 应用原型，用来把“家里会做什么”和“今天想吃什么”放进同一个协作流程里。
 
-当前仓库名是 `OurCookTime`，Xcode 工程、Target 和应用内命名仍为 `MyCookTime`。这不是两个不同项目，而是同一个 SwiftUI 应用在仓库层和工程层的命名差异。
+仓库、Xcode 工程、Target 和应用内命名现已统一为 `OurCookTime`。
 
 ## 项目状态
 
 - V1 已完成，核心闭环已经跑通。
 - 当前版本支持本地 JSON 持久化，首次启动会自动生成一组家庭演示数据。
-- 自动化验证已通过：`MyCookTimeTests` 共 `21 tests, 0 failures`。
+- 自动化验证已通过：`OurCookTimeTests` 共 `21 tests, 0 failures`。
 - 当前仓库是可直接用 Xcode 打开并运行的 SwiftUI iPhone 项目。
 
 ## 这个项目解决什么问题
@@ -74,24 +74,24 @@ OurCookTime/
 │   └── testing/
 ├── scripts/
 │   └── generate_app_icons.swift
-├── MyCookTime.xcodeproj/
-├── MyCookTime/
-│   ├── MyCookTimeApp.swift
+├── OurCookTime.xcodeproj/
+├── OurCookTime/
+│   ├── OurCookTimeApp.swift
 │   ├── App/
 │   ├── Data/
 │   ├── Domain/
 │   ├── Features/
 │   └── Resources/
-└── MyCookTimeTests/
+└── OurCookTimeTests/
     └── AppStoreTests.swift
 ```
 
 几个关键入口：
 
-- 应用入口：[MyCookTime/MyCookTimeApp.swift](MyCookTime/MyCookTimeApp.swift)
-- 根状态层：[MyCookTime/App/AppStore.swift](MyCookTime/App/AppStore.swift)
-- 仓储协议：[MyCookTime/Data/KitchenRepository.swift](MyCookTime/Data/KitchenRepository.swift)
-- 本地实现：[MyCookTime/Data/LocalJSONKitchenRepository.swift](MyCookTime/Data/LocalJSONKitchenRepository.swift)
+- 应用入口：[OurCookTime/OurCookTimeApp.swift](OurCookTime/OurCookTimeApp.swift)
+- 根状态层：[OurCookTime/App/AppStore.swift](OurCookTime/App/AppStore.swift)
+- 仓储协议：[OurCookTime/Data/KitchenRepository.swift](OurCookTime/Data/KitchenRepository.swift)
+- 本地实现：[OurCookTime/Data/LocalJSONKitchenRepository.swift](OurCookTime/Data/LocalJSONKitchenRepository.swift)
 
 ## 在本地运行
 
@@ -103,8 +103,8 @@ OurCookTime/
 
 ### 运行步骤
 
-1. 用 Xcode 打开 [MyCookTime.xcodeproj](MyCookTime.xcodeproj)
-2. 选择 Scheme：`MyCookTime`
+1. 用 Xcode 打开 [OurCookTime.xcodeproj](OurCookTime.xcodeproj)
+2. 选择 Scheme：`OurCookTime`
 3. 选择一个 iPhone 模拟器，例如 `iPhone 17 Pro`
 4. 按 `Command + R`
 
@@ -128,10 +128,10 @@ OurCookTime/
 ```bash
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild \
-  -project MyCookTime.xcodeproj \
-  -scheme MyCookTime \
+  -project OurCookTime.xcodeproj \
+  -scheme OurCookTime \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4' \
-  -derivedDataPath /tmp/MyCookTimeDerivedData \
+  -derivedDataPath /tmp/OurCookTimeDerivedData \
   CODE_SIGNING_ALLOWED=NO \
   test
 ```
@@ -144,17 +144,17 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
   -typecheck \
   -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.4.sdk \
   -target arm64-apple-ios17.0-simulator \
-  -module-name MyCookTime \
-  MyCookTime/MyCookTimeApp.swift \
-  MyCookTime/App/AppStore.swift \
-  MyCookTime/Domain/Models.swift \
-  MyCookTime/Data/KitchenRepository.swift \
-  MyCookTime/Data/LocalJSONKitchenRepository.swift \
-  MyCookTime/Features/Shared/RootView.swift \
-  MyCookTime/Features/Home/HomeView.swift \
-  MyCookTime/Features/Cookbook/CookbookView.swift \
-  MyCookTime/Features/Orders/OrdersView.swift \
-  MyCookTime/Features/Profile/ProfileView.swift
+  -module-name OurCookTime \
+  OurCookTime/OurCookTimeApp.swift \
+  OurCookTime/App/AppStore.swift \
+  OurCookTime/Domain/Models.swift \
+  OurCookTime/Data/KitchenRepository.swift \
+  OurCookTime/Data/LocalJSONKitchenRepository.swift \
+  OurCookTime/Features/Shared/RootView.swift \
+  OurCookTime/Features/Home/HomeView.swift \
+  OurCookTime/Features/Cookbook/CookbookView.swift \
+  OurCookTime/Features/Orders/OrdersView.swift \
+  OurCookTime/Features/Profile/ProfileView.swift
 ```
 
 如果新机器缺少匹配的 iOS Simulator runtime，可以先执行：
@@ -167,7 +167,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
 
 ## 本地数据说明
 
-当前版本会把数据保存到 App 沙盒中的 `Application Support/MyCookTime/household.json`。
+当前版本会把数据保存到 App 沙盒中的 `Application Support/OurCookTime/household.json`。
 
 - 想保留测试数据：直接继续使用即可
 - 想回到初始演示状态：删除 App 后重新运行

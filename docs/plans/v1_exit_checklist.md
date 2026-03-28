@@ -17,7 +17,7 @@
 
 ## Gate 2：工程可交付性
 - [ ] `swiftc -typecheck`（iOS target）通过。
-- [ ] `xcodebuild -scheme MyCookTime build-for-testing` 可执行并通过；若失败需记录失败阶段与原因。
+- [ ] `xcodebuild -scheme OurCookTime build-for-testing` 可执行并通过；若失败需记录失败阶段与原因。
 - [ ] 状态机和权限规则仍集中在 `AppStore`，未新增绕过状态层的视图逻辑。
 - [ ] 保存/加载失败仍可见，未出现静默失败回归。
 

@@ -23,17 +23,17 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
   -typecheck \
   -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.4.sdk \
   -target arm64-apple-ios17.0-simulator \
-  -module-name MyCookTime \
-  MyCookTime/MyCookTimeApp.swift \
-  MyCookTime/App/AppStore.swift \
-  MyCookTime/Domain/Models.swift \
-  MyCookTime/Data/KitchenRepository.swift \
-  MyCookTime/Data/LocalJSONKitchenRepository.swift \
-  MyCookTime/Features/Shared/RootView.swift \
-  MyCookTime/Features/Home/HomeView.swift \
-  MyCookTime/Features/Cookbook/CookbookView.swift \
-  MyCookTime/Features/Orders/OrdersView.swift \
-  MyCookTime/Features/Profile/ProfileView.swift
+  -module-name OurCookTime \
+  OurCookTime/OurCookTimeApp.swift \
+  OurCookTime/App/AppStore.swift \
+  OurCookTime/Domain/Models.swift \
+  OurCookTime/Data/KitchenRepository.swift \
+  OurCookTime/Data/LocalJSONKitchenRepository.swift \
+  OurCookTime/Features/Shared/RootView.swift \
+  OurCookTime/Features/Home/HomeView.swift \
+  OurCookTime/Features/Cookbook/CookbookView.swift \
+  OurCookTime/Features/Orders/OrdersView.swift \
+  OurCookTime/Features/Profile/ProfileView.swift
 ```
 
 ### 完整测试
@@ -41,10 +41,10 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
 ```bash
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild \
-  -project MyCookTime.xcodeproj \
-  -scheme MyCookTime \
+  -project OurCookTime.xcodeproj \
+  -scheme OurCookTime \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.4' \
-  -derivedDataPath /tmp/MyCookTimeDerivedData \
+  -derivedDataPath /tmp/OurCookTimeDerivedData \
   CODE_SIGNING_ALLOWED=NO \
   test
 ```
@@ -62,7 +62,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
 然后再用：
 
 ```bash
-xcodebuild -project MyCookTime.xcodeproj -scheme MyCookTime -showdestinations
+xcodebuild -project OurCookTime.xcodeproj -scheme OurCookTime -showdestinations
 ```
 
 确认可用模拟器列表。

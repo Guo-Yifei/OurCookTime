@@ -39,7 +39,7 @@ actor LocalJSONKitchenRepository: KitchenRepository {
             appropriateFor: nil,
             create: true
         )
-        let folderURL = supportURL.appendingPathComponent("MyCookTime", isDirectory: true)
+        let folderURL = supportURL.appendingPathComponent("OurCookTime", isDirectory: true)
         try FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: true)
         return folderURL.appendingPathComponent("household.json")
     }

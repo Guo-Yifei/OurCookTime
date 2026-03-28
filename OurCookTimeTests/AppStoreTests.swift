@@ -1,5 +1,5 @@
 import XCTest
-@testable import MyCookTime
+@testable import OurCookTime
 
 @MainActor
 final class AppStoreTests: XCTestCase {
@@ -651,7 +651,7 @@ private func localRepositoryStorageURL() throws -> URL {
         appropriateFor: nil,
         create: true
     )
-    let folderURL = supportURL.appendingPathComponent("MyCookTime", isDirectory: true)
+    let folderURL = supportURL.appendingPathComponent("OurCookTime", isDirectory: true)
     try FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: true)
     return folderURL.appendingPathComponent("household.json")
 }

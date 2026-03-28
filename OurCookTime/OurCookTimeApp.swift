@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct MyCookTimeApp: App {
+struct OurCookTimeApp: App {
     @StateObject private var store = AppStore()
 
     var body: some Scene {

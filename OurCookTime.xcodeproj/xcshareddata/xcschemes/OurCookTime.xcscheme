@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A00000000000000000000015"
-               BuildableName = "MyCookTime.app"
-               BlueprintName = "MyCookTime"
-               ReferencedContainer = "container:MyCookTime.xcodeproj">
+               BuildableName = "OurCookTime.app"
+               BlueprintName = "OurCookTime"
+               ReferencedContainer = "container:OurCookTime.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -29,9 +29,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A00000000000000000000068"
-               BuildableName = "MyCookTimeTests.xctest"
-               BlueprintName = "MyCookTimeTests"
-               ReferencedContainer = "container:MyCookTime.xcodeproj">
+               BuildableName = "OurCookTimeTests.xctest"
+               BlueprintName = "OurCookTimeTests"
+               ReferencedContainer = "container:OurCookTime.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -47,9 +47,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A00000000000000000000068"
-               BuildableName = "MyCookTimeTests.xctest"
-               BlueprintName = "MyCookTimeTests"
-               ReferencedContainer = "container:MyCookTime.xcodeproj">
+               BuildableName = "OurCookTimeTests.xctest"
+               BlueprintName = "OurCookTimeTests"
+               ReferencedContainer = "container:OurCookTime.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -69,9 +69,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "A00000000000000000000015"
-            BuildableName = "MyCookTime.app"
-            BlueprintName = "MyCookTime"
-            ReferencedContainer = "container:MyCookTime.xcodeproj">
+            BuildableName = "OurCookTime.app"
+            BlueprintName = "OurCookTime"
+            ReferencedContainer = "container:OurCookTime.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -86,9 +86,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "A00000000000000000000015"
-            BuildableName = "MyCookTime.app"
-            BlueprintName = "MyCookTime"
-            ReferencedContainer = "container:MyCookTime.xcodeproj">
+            BuildableName = "OurCookTime.app"
+            BlueprintName = "OurCookTime"
+            ReferencedContainer = "container:OurCookTime.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>
